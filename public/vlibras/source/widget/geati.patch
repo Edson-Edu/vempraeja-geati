@@ -1,0 +1,57 @@
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -14,7 +14,7 @@
+     chunkFilename: 'vlibras-plugin.chunk.js',
+     library: 'VLibras',
+     libraryTarget: 'window',
+-    publicPath: constants.ROOT_PATH,
++    publicPath: '/vlibras/',
+   },
+   resolve: {
+     modules: [path.join(__dirname, 'plugin'), 'node_modules'],
+@@ -38,7 +38,7 @@
+         use: [
+           { loader: 'style-loader' },
+           { loader: 'css-loader' },
+-          { loader: 'sass-loader' },
++          { loader: 'sass-loader', options: { implementation: require('sass') } },
+         ],
+       },
+       {
+--- a/plugin/constants/production-paths.js
++++ b/plugin/constants/production-paths.js
+@@ -1,8 +1,8 @@
+ module.exports = {
+-  ROOT_PATH: 'https://www.vlibras.gov.br/app/',
++  ROOT_PATH: '/vlibras/',
+ 
+   DICTIONARY_URL: 'https://dicionario2.vlibras.gov.br/signs?version=2018.3.1',
+   REVIEW_URL: 'https://traducao2.vlibras.gov.br/review',
+   SIGNS_URL: 'https://dicionario2.vlibras.gov.br/bundles',
+-  ACCESS_COUNT_URL: 'https://acessos.vlibras.gov.br/plugin',
++  ACCESS_COUNT_URL: null,
+ };
+--- a/plugin/Plugin.js
++++ b/plugin/Plugin.js
+@@ -33,7 +33,9 @@
+ 
+   this.player = new VLibras.Player({
+     // onLoad: options.playWellcome && (() => this.player.playWellcome()),
+-    targetPath: options.rootPath ? url(options.rootPath, '/target') : 'target',
++    // Player WebGL oficial fixado. A compilação do projeto Unity é servida
++    // pela distribuição original, separadamente dos módulos JavaScript.
++    targetPath: 'https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@f1ff36871e75b2a4e280834c07112b26b7f5719f/app/target',
+     personalization: options.personalization,
+     opacity: options.opacity,
+     wrapper: options.wrapper,
+--- a/plugin/scss/_default-buttons.scss
++++ b/plugin/scss/_default-buttons.scss
+@@ -142,7 +142,7 @@
+   }
+ 
+   &:active {
+-    background-color: map -get($white, 1);
++    background-color: map-get($white, 1);
+ 
+     &svg > * {
+       fill: map-get($blue, 4);

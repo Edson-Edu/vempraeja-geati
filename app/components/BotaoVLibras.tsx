@@ -12,10 +12,9 @@ declare global {
 }
 
 let instalacao: Promise<void> | null = null;
-// Build oficial da geração 6, fixado para manter a integração com o menu.
-const RAIZ_DO_VLIBRAS = "https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/vlibras-portal@f1ff36871e75b2a4e280834c07112b26b7f5719f/app";
+// Build da geração 6 recompilado com publicPath fixo em /vlibras/.
+const RAIZ_DO_VLIBRAS = "/vlibras";
 const URL_DO_SCRIPT_VLIBRAS = `${RAIZ_DO_VLIBRAS}/vlibras-plugin.js`;
-const INTEGRIDADE_DO_SCRIPT = "sha384-BgTCwEnvz5TBHffFIh8rpuoS2JY0MrUi+c19zh5wX25LzCTe/74tMbSX9YaOIDe9";
 let sequenciaDeTentativaDoScript = 0;
 
 function urlDoScriptVLibras() {
@@ -414,8 +413,6 @@ function instalarVLibras() {
 
     const script = document.createElement("script");
     script.dataset.ejaVlibrasCarregador = "true";
-    script.crossOrigin = "anonymous";
-    script.integrity = INTEGRIDADE_DO_SCRIPT;
     script.src = urlDoScriptVLibras();
     script.async = true;
     script.onload = () => {

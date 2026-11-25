@@ -1,0 +1,65 @@
+--- a/src/GlosaTranslator.js
++++ b/src/GlosaTranslator.js
+@@ -1,30 +1,30 @@
+-var request = require('superagent');
+-
+ function GlosaTranslator(endpoint) {
+   this.endpoint = endpoint;
+ }
+ 
+ GlosaTranslator.prototype.translate = function (text, domain, callback) {
+   let time = 15;
+-  let hasTimeout = false;
+   const size = text.split(' ').length;
+ 
+   if (size > 50) time += size * 0.4 / 10;
+ 
+-  const timeout = setTimeout(() => {
+-    hasTimeout = true;
+-    callback(undefined, 'timeout_error');
+-  }, time * 1000);
+-
+-  request.post(this.endpoint, { text: text, domain: domain }).end(
+-    function (err, response) {
+-      if (hasTimeout) return;
+-
+-      clearTimeout(timeout);
+-      if (err) callback(undefined, err);
+-      else callback(response.text);
+-    }
+-  );
++  const controller = new AbortController();
++  const timeout = setTimeout(() => controller.abort(), time * 1000);
++  fetch(this.endpoint, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({ text: text, domain: domain }),
++    signal: controller.signal,
++  })
++    .then(response => {
++      if (!response.ok) throw new Error('Falha na tradução do VLibras: ' + response.status);
++      return response.text();
++    })
++    .finally(() => clearTimeout(timeout))
++    .then(
++      translated => callback(translated),
++      error => callback(undefined, controller.signal.aborted ? 'timeout_error' : error),
++    );
+ };
+ 
+ module.exports = GlosaTranslator;
+--- a/src/config.js
++++ b/src/config.js
+@@ -1,9 +1,4 @@
+ // prod urls
+-// exports.translatorUrl = 'https://traducao2.vlibras.gov.br/translate';
+-// exports.dictionaryUrl = 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/';
+-// exports.dictionaryStaticUrl = 'https://dicionario2.vlibras.gov.br/static/BUNDLES/2018.3.1/WEBGL/';
+-
+-// homolog urls
+-exports.translatorUrl = 'https://traducao2-dth.vlibras.gov.br/dl/translate';
+-exports.dictionaryUrl = 'https://dicionario2-dth.vlibras.gov.br/2018.3.1/WEBGL/';
+-exports.dictionaryStaticUrl = 'https://dicionario2-dth.vlibras.gov.br/static/BUNDLES/2018.3.1/WEBGL/';
++exports.translatorUrl = 'https://traducao2.vlibras.gov.br/translate';
++exports.dictionaryUrl = 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/';
++exports.dictionaryStaticUrl = 'https://dicionario2.vlibras.gov.br/static/BUNDLES/2018.3.1/WEBGL/';
