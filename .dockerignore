@@ -1,0 +1,15 @@
+.git
+.next
+node_modules
+.env
+.env.*
+!.env.example
+core.*
+npm-debug.log*
+test-results
+backups
+.codex-backups
+**/*.dump
+deploy
+supabase
+azure-function
