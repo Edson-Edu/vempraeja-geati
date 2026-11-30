@@ -49,29 +49,28 @@ function descricaoDoAuxilio(turno: Turno, nome: string) {
   return "Converse com a escola para confirmar as condições deste auxílio.";
 }
 
-// Texto exclusivo do VLibras para o CEJA. A interface continua exibindo a
-// descrição completa da escola, mas o tradutor recebe "em cidade perto" em
-// vez dos nomes próprios. Assim não há risco de Bombinhas virar o sinal de
-// bomba ou Porto Belo ser interpretado como duas palavras comuns.
-//
-// Este é texto em português adaptado, não uma glosa interna. Desse modo o
-// próprio VLibras resolve verbos como "escolher" e "avisar" e não expõe os
-// códigos técnicos 1S_ESCOLHER_2S, 1S_AVISAR_2S ou sinais de pontuação.
-const textoCejaBalnearioCamboriuParaVLibras = "Aqui você terminar Ensino Médio tempo um ano e seis meses Você escolher estudar normal ou estudar curso profissionalizante Aviso importante se você não ter diploma Ensino Fundamental escola dar prova para você começar direto Ensino Médio Escola também ter turmas em cidade perto";
-
 export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Props) {
-  const [selecionado, setSelecionado] = useState<Turno | null>(null);
-  const [auxilioAberto, setAuxilioAberto] = useState<{ nome: string; descricao: string } | null>(null);
+  const [turnoSelecionadoId, setTurnoSelecionadoId] = useState<string | null>(null);
+  const [nomeAuxilioAberto, setNomeAuxilioAberto] = useState<string | null>(null);
   const [alturaRodapeContato, setAlturaRodapeContato] = useState(112);
   const rodapeContatoRef = useRef<HTMLDivElement>(null);
   const { ativo, falarAgora, interromper } = useAudioDescricao();
   const { localizacao } = useLocalizacaoUsuario();
   const turnos = escola.turnos.filter((turno) => turno.nivel === nivel);
+  const selecionado = turnos.find((turno) => turno.id === turnoSelecionadoId);
+  const auxilioAberto = selecionado && nomeAuxilioAberto && selecionado.auxilios.includes(nomeAuxilioAberto)
+    ? { nome: nomeAuxilioAberto, descricao: descricaoDoAuxilio(selecionado, nomeAuxilioAberto) }
+    : null;
   const leituraInicial = `Etapa 3 de 3: Contato. ${textoParaAudio(escola.nome)}, no bairro ${escola.bairro}, em ${escola.cidade}. Selecione um turno para conhecer horários, dias de aula, como funciona, auxílios e falar diretamente com a escola.`;
   const textoDistancia = localizacao
     ? formatarDistancia(distanciaEmMetros(localizacao, escola))
     : "Confira no mapa";
   const usarTextoAdaptadoDoCejaBalnearioCamboriu = /\bCEJA\b.*Balneário.*Camboriú/i.test(escola.nome) && nivel === "Ensino Médio";
+  // Evita que o VLibras interprete os nomes das cidades como palavras comuns.
+  const textoCejaParaVLibras = usarTextoAdaptadoDoCejaBalnearioCamboriu
+    ? selecionado?.descricao.replace(/\b(?:Bombinhas\s+e\s+Porto Belo|Porto Belo\s+e\s+Bombinhas)\b/gi, "cidades próximas")
+        .replace(/\b(?:Bombinhas|Porto Belo)\b/gi, "uma cidade próxima")
+    : undefined;
 
   const pacoteDoTurno = (turno: Turno) => {
     const dias = diasDeAulaParaAudio(turno.diasAula);
@@ -133,7 +132,7 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
                 data-vlibras-pai="turno"
                 data-turno-selecionado={selecionadoAgora}
                 type="button"
-                onClick={() => { setSelecionado(turno); void falarAgora(pacoteDoTurno(turno)); }}
+                onClick={() => { setTurnoSelecionadoId(turno.id); setNomeAuxilioAberto(null); void falarAgora(pacoteDoTurno(turno)); }}
                 className={`min-h-[112px] rounded-2xl border p-3 text-center transition ${selecionadoAgora ? "border-azul-acao bg-azul-acao text-white shadow-lg" : "border-borda bg-white text-azul-escuro"}`}
               >
                 <span className={`mx-auto flex size-12 items-center justify-center rounded-xl ${selecionadoAgora ? "bg-white/15" : "bg-azul-superficie"}`}>
@@ -161,7 +160,7 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
               <Info icon={<MapPin />} titulo="Distância" valor={textoDistancia} />
             </div>
 
-            <section data-vlibras-pai="como-funciona" data-vlibras-texto-adaptado={usarTextoAdaptadoDoCejaBalnearioCamboriu ? textoCejaBalnearioCamboriuParaVLibras : undefined} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section data-vlibras-pai="como-funciona" data-vlibras-texto-adaptado={textoCejaParaVLibras} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center gap-3">
                 <span className="rounded-xl bg-atencao-fundo p-3 text-atencao-texto"><GraduationCap /></span>
                 <h2 className="flex-1 text-xl font-black text-azul-escuro">Como funciona</h2>
@@ -184,7 +183,7 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
                     type="button"
                     onClick={() => {
                       const descricao = descricaoDoAuxilio(selecionado, auxilio);
-                      setAuxilioAberto({ nome: auxilio, descricao });
+                      setNomeAuxilioAberto(auxilio);
                       void falarAgora(`${auxilio}. ${descricao}`);
                     }}
                     className="flex w-full items-center gap-3 py-4 text-left"
@@ -209,10 +208,10 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
       {auxilioAberto && (
         <div className="fixed inset-0 z-[1200] flex items-end bg-black/45 xl:items-center xl:justify-center xl:p-5">
           <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-6 xl:max-w-md xl:rounded-[28px]">
-            <button data-vlibras-acao="pronto" type="button" onClick={() => setAuxilioAberto(null)} className="float-right rounded-full bg-slate-100 p-2"><X className="size-5" /></button>
+            <button data-vlibras-acao="pronto" type="button" onClick={() => setNomeAuxilioAberto(null)} className="float-right rounded-full bg-slate-100 p-2"><X className="size-5" /></button>
             <h2 className="pt-4 text-2xl font-black text-azul-escuro">{auxilioAberto.nome}</h2>
             <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-600">{auxilioAberto.descricao}</p>
-            <button data-vlibras-acao="pronto" type="button" onClick={() => setAuxilioAberto(null)} className="mt-6 w-full rounded-xl bg-azul-principal py-3 font-bold text-white transition hover:bg-azul-secundario">Entendi</button>
+            <button data-vlibras-acao="pronto" type="button" onClick={() => setNomeAuxilioAberto(null)} className="mt-6 w-full rounded-xl bg-azul-principal py-3 font-bold text-white transition hover:bg-azul-secundario">Entendi</button>
           </div>
         </div>
       )}

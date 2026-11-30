@@ -71,6 +71,45 @@ test('detalhes públicos priorizam a descrição do turno e usam o catálogo qua
   assert.equal(descricaoDoAuxilio({ auxilios: ['Alimentação'] }, 'Alimentação'), 'Refeição oferecida nos dias de aula.');
 });
 
+test('cadastro exige turno por nível e rejeita coordenadas vazias, URL incompleta e horário igual', () => {
+  const { escolaAdministrativaSchema } = carregar('app/lib/validacao.ts', {
+    URL,
+    require: nome => nome === './whatsapp' ? {} : require(nome),
+  });
+  const turno = { id: 'novo', nivel: 'Ensino Fundamental', turno: 'Noite', inicio: '19:00', fim: '22:00',
+    diaInicio: 'Segunda', diaFim: 'Sexta', comoFunciona: 'Aulas presenciais.', beneficios: [] };
+  const escola = { sigla: '', nome: 'Escola teste', cidade: 'Camboriú', bairro: 'Centro',
+    rua: 'Rua A', numero: '', complemento: 'Bloco B', whatsapp: '', latitude: '-27', longitude: '-48',
+    niveis: ['Ensino Fundamental'], fotos: ['https://example.org/foto.png'], ativa: true, turnos: [turno] };
+
+  assert.equal(escolaAdministrativaSchema.safeParse(escola).success, true);
+  for (const alteracao of [
+    { niveis: ['Ensino Fundamental', 'Ensino Médio'] },
+    { turnos: [...escola.turnos, { ...turno, nivel: 'Ensino Médio' }] },
+    { latitude: '' },
+    { fotos: ['https://'] },
+    { turnos: [{ ...turno, fim: turno.inicio }] },
+  ]) {
+    assert.equal(escolaAdministrativaSchema.safeParse({ ...escola, ...alteracao }).success, false);
+  }
+});
+
+test('reabrir endereço estruturado preserva o complemento quando falta o número', async () => {
+  const registros = [
+    { id: 'nova', endereco: 'Rua A, Bloco B', endereco_rua: 'Rua A', endereco_numero: '', endereco_complemento: 'Bloco B' },
+    { id: 'antiga', endereco: 'Rua B, 42, Bloco C', endereco_rua: null },
+  ];
+  const { dadosAdministrativos } = carregar('app/lib/server/escolas.ts', {
+    require: nome => nome === './db' ? { consultar: async sql => ({ rows: sql.includes('select * from public.escolas') ? registros : [] }) }
+      : nome === 'server-only' ? {} : require(nome),
+  });
+  const { escolas } = await dadosAdministrativos();
+  assert.equal(escolas[0].numero, '');
+  assert.equal(escolas[0].complemento, 'Bloco B');
+  assert.equal(escolas[1].numero, '42');
+  assert.equal(escolas[1].complemento, 'Bloco C');
+});
+
 test('VLibras encontra os itens pelo novo titulo e preserva o agrupamento', () => {
   const { textoDaEscolaParaLibras, prepararTextoParaLibras } = carregar('app/components/BotaoVLibras.tsx', {
     require: nome => nome.startsWith('.') ? {} : require(nome),

@@ -36,28 +36,23 @@ function Conteudo() {
     try {
       const armazenada = sessionStorage.getItem("eja-escola-selecionada");
       const candidata = armazenada ? JSON.parse(armazenada) as Escola : null;
-      if (candidata?.id === id) {
-        escolaDaLista = candidata;
-        setEscola(candidata);
-        setCarregando(false);
-      }
+      if (candidata?.id === id && candidata.niveis.includes(nivel)) escolaDaLista = candidata;
     } catch {
       // O detalhe continua disponível pela consulta ao banco abaixo.
     }
 
-    setCarregando(!escolaDaLista);
+    setCarregando(true);
     buscarEscolas(nivel, id)
       .then((dados) => {
         if (!ativo) return;
-        if (dados[0]) setEscola(dados[0]);
+        setEscola(dados[0] ?? null);
         setCarregando(false);
       })
       .catch(() => {
         if (!ativo) return;
         // Se a rede falhar no celular, o cartão escolhido no mapa ainda permite
         // consultar os dados institucionais que já estavam carregados.
-        setEscola((atual) => atual ?? escolaDaLista);
-        
+        setEscola(escolaDaLista);
         setCarregando(false);
       });
 
@@ -78,7 +73,7 @@ function Conteudo() {
     );
   }
 
-  return <TelaDetalhes escola={escola} nivel={nivel} onVoltar={() => router.back()} onContato={(turno) => {
+  return <TelaDetalhes key={`${escola.id}:${nivel}`} escola={escola} nivel={nivel} onVoltar={() => router.back()} onContato={(turno) => {
     registrarTurno(turno.id);
     registrarEventoAnalytics("clicou_whatsapp", { nivel, escolaId: escola.id, turno: turno.turno }, true);
     const destino = `/conclusao?escola=${encodeURIComponent(escola.id)}&nivel=${encodeURIComponent(nivel)}&turno=${encodeURIComponent(turno.id)}`;

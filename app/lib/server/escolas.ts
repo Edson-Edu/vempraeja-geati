@@ -9,6 +9,7 @@ type LinhaEscola = {
   id: string; nome: string; niveis_oferecidos: string[]; whatsapp: string | null;
   latitude: number; longitude: number; cidade: string; image_url: string | null;
   bairro: string; sigla: string | null; endereco: string | null; ativa: boolean;
+  endereco_rua: string | null; endereco_numero: string | null; endereco_complemento: string | null;
 };
 type LinhaTurno = { id: string; escola_id: string; turno: string; horario: string | null; descricao: string | null; auxilios: string | null; nivel_do_turno: string; dias_aula: string | null };
 type LinhaBeneficio = { turno_id: string; beneficio_id: string; nome: string; descricao_padrao: string; descricao_local: string };
@@ -45,7 +46,12 @@ async function carregarBase(apenasAtivas: boolean, nivel?: string | null, id?: s
   const parametros: unknown[] = [];
   const filtros: string[] = [];
   if (apenasAtivas) filtros.push("ativa is true");
-  if (nivel) { parametros.push(nivel); filtros.push(`$${parametros.length} = any(niveis_oferecidos)`); }
+  if (nivel) {
+    parametros.push(nivel);
+    const parametro = `$${parametros.length}`;
+    filtros.push(`${parametro} = any(niveis_oferecidos)`);
+    filtros.push(`exists (select 1 from public.turnos_escola where escola_id = escolas.id and nivel_do_turno = ${parametro})`);
+  }
   if (id) { parametros.push(id); filtros.push(`id = $${parametros.length}`); }
   const escolas = (await consultar<LinhaEscola>(`select * from public.escolas${filtros.length ? ` where ${filtros.join(" and ")}` : ""} order by nome`, parametros)).rows;
   const ids = escolas.map((escola) => escola.id);
@@ -94,7 +100,9 @@ export async function dadosAdministrativos() {
   return {
     catalogo: catalogo.rows.map((item) => ({ id: item.id, nome: item.nome, descricao: item.descricao_padrao })),
     escolas: base.escolas.map((escola) => {
-      const endereco = separarEndereco(escola.endereco);
+      const endereco = escola.endereco_rua == null
+        ? separarEndereco(escola.endereco)
+        : { rua: escola.endereco_rua, numero: escola.endereco_numero ?? "", complemento: escola.endereco_complemento ?? "" };
       return {
         id: escola.id, sigla: escola.sigla ?? "", nome: nomeSemSigla(escola.nome, escola.sigla), cidade: escola.cidade,
         bairro: escola.bairro, ...endereco, whatsapp: escola.whatsapp ?? "", latitude: String(escola.latitude), longitude: String(escola.longitude),
@@ -118,12 +126,14 @@ export async function salvarEscola(entrada: EscolaAdministrativaEntrada) {
     const nomeCompleto = [entrada.sigla, entrada.nome].filter(Boolean).join(" ");
     const endereco = [entrada.rua, entrada.numero, entrada.complemento].filter(Boolean).join(", ");
     await cliente.query(
-      `insert into public.escolas (id, sigla, nome, cidade, bairro, endereco, whatsapp, latitude, longitude, niveis_oferecidos, image_url, ativa)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      `insert into public.escolas (id, sigla, nome, cidade, bairro, endereco, whatsapp, latitude, longitude, niveis_oferecidos, image_url, ativa, endereco_rua, endereco_numero, endereco_complemento)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
        on conflict (id) do update set sigla=excluded.sigla, nome=excluded.nome, cidade=excluded.cidade, bairro=excluded.bairro,
          endereco=excluded.endereco, whatsapp=excluded.whatsapp, latitude=excluded.latitude,
-         longitude=excluded.longitude, niveis_oferecidos=excluded.niveis_oferecidos, image_url=excluded.image_url, ativa=excluded.ativa, updated_at=now()`,
-      [escolaId, entrada.sigla || null, nomeCompleto, entrada.cidade, entrada.bairro, endereco || null, entrada.whatsapp || null, entrada.latitude, entrada.longitude, entrada.niveis, entrada.fotos.filter(Boolean).join(", ") || null, entrada.ativa],
+         longitude=excluded.longitude, niveis_oferecidos=excluded.niveis_oferecidos, image_url=excluded.image_url, ativa=excluded.ativa,
+         endereco_rua=excluded.endereco_rua, endereco_numero=excluded.endereco_numero,
+         endereco_complemento=excluded.endereco_complemento, updated_at=now()`,
+      [escolaId, entrada.sigla || null, nomeCompleto, entrada.cidade, entrada.bairro, endereco || null, entrada.whatsapp || null, entrada.latitude, entrada.longitude, entrada.niveis, entrada.fotos.filter(Boolean).join(", ") || null, entrada.ativa, entrada.rua, entrada.numero, entrada.complemento],
     );
     const existentes = new Set((await cliente.query<{ id: string }>("select id from public.turnos_escola where escola_id=$1", [escolaId])).rows.map((item) => item.id));
     const mantidos: string[] = [];

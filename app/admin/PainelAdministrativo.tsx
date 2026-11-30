@@ -21,6 +21,7 @@ import {
 import { alterarAtivacaoEscola, carregarDadosAdministrativos, criarBeneficioAdministrativo, excluirBeneficioAdministrativo, excluirEscolaAdministrativa, salvarEscolaAdministrativa } from "../lib/admin-escolas";
 import EstatisticasRelatorios from "./EstatisticasRelatorios";
 import { normalizarTelefoneBrasileiro } from "../lib/whatsapp";
+import { niveisSemTurno } from "../lib/validacao";
 
 export type Nivel = "Ensino Fundamental" | "Ensino Médio";
 type Dia = "Segunda" | "Terça" | "Quarta" | "Quinta" | "Sexta" | "Sábado" | "Domingo" | "";
@@ -283,8 +284,13 @@ function FormularioRefinado({ formulario, setFormulario, catalogo, onAdicionarBe
     if (!formulario.longitude.trim() || !Number.isFinite(Number(formulario.longitude))) proximosErros.longitude = "Informe uma longitude válida.";
     if (!formulario.niveis.length) proximosErros.niveis = "Selecione pelo menos um nível de ensino.";
     if (!formulario.turnos.length) proximosErros.turnos = "Adicione pelo menos um turno.";
+    else {
+      const faltantes = niveisSemTurno(formulario.niveis, formulario.turnos);
+      if (faltantes.length) proximosErros.turnos = `Adicione um turno para: ${faltantes.join(", ")}.`;
+    }
     formulario.turnos.forEach((turno) => {
       if (!turno.inicio || !turno.fim) proximosErros[`turno-${turno.id}-horario`] = "Informe o horário de início e fim.";
+      else if (turno.inicio === turno.fim) proximosErros[`turno-${turno.id}-horario`] = "Os horários de início e fim devem ser diferentes.";
       if (!turno.diaInicio || !turno.diaFim) proximosErros[`turno-${turno.id}-dias`] = "Informe os dias de aula.";
       if (!turno.comoFunciona.trim()) proximosErros[`turno-${turno.id}-descricao`] = "Explique como funciona este turno.";
     });
