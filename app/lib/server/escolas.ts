@@ -76,8 +76,12 @@ export async function escolasPublicas(nivel?: string | null, id?: string | null)
     whatsapp: escola.whatsapp,
     turnos: base.turnos.filter((turno) => turno.escola_id === escola.id).map((turno) => {
       const vinculados = base.beneficios.filter((item) => item.turno_id === turno.id);
+      const detalhesAuxilios = vinculados.map((item) => ({
+        nome: item.nome,
+        descricao: item.descricao_local.trim() || item.descricao_padrao.trim(),
+      }));
       const auxilios = vinculados.length ? vinculados.map((item) => item.nome) : String(turno.auxilios ?? "").split(",").map((item) => item.trim()).filter(Boolean);
-      return { id: turno.id, turno: turno.turno, horario: turno.horario ?? "A combinar", diasAula: turno.dias_aula ?? "A combinar", descricao: turno.descricao ?? "", auxilios, nivel: turno.nivel_do_turno };
+      return { id: turno.id, turno: turno.turno, horario: turno.horario ?? "A combinar", diasAula: turno.dias_aula ?? "A combinar", descricao: turno.descricao ?? "", auxilios, detalhesAuxilios, nivel: turno.nivel_do_turno };
     }),
   }));
 }

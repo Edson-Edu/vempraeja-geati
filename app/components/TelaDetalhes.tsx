@@ -42,6 +42,13 @@ const descricaoAuxilio: Record<string, string> = {
   "Material escolar": "Itens básicos para as atividades escolares.",
 };
 
+function descricaoDoAuxilio(turno: Turno, nome: string) {
+  const cadastrada = turno.detalhesAuxilios?.find((auxilio) => auxilio.nome === nome)?.descricao;
+  if (cadastrada) return cadastrada;
+  if (Object.hasOwn(descricaoAuxilio, nome)) return descricaoAuxilio[nome];
+  return "Converse com a escola para confirmar as condições deste auxílio.";
+}
+
 // Texto exclusivo do VLibras para o CEJA. A interface continua exibindo a
 // descrição completa da escola, mas o tradutor recebe "em cidade perto" em
 // vez dos nomes próprios. Assim não há risco de Bombinhas virar o sinal de
@@ -54,7 +61,7 @@ const textoCejaBalnearioCamboriuParaVLibras = "Aqui você terminar Ensino Médio
 
 export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Props) {
   const [selecionado, setSelecionado] = useState<Turno | null>(null);
-  const [auxilioAberto, setAuxilioAberto] = useState<string | null>(null);
+  const [auxilioAberto, setAuxilioAberto] = useState<{ nome: string; descricao: string } | null>(null);
   const [alturaRodapeContato, setAlturaRodapeContato] = useState(112);
   const rodapeContatoRef = useRef<HTMLDivElement>(null);
   const { ativo, falarAgora, interromper } = useAudioDescricao();
@@ -175,7 +182,11 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
                     key={auxilio}
                     data-vlibras-acao="pronto"
                     type="button"
-                    onClick={() => { setAuxilioAberto(auxilio); void falarAgora(`${auxilio}. ${descricaoAuxilio[auxilio] ?? "Converse com a escola para confirmar as condições deste auxílio."}`); }}
+                    onClick={() => {
+                      const descricao = descricaoDoAuxilio(selecionado, auxilio);
+                      setAuxilioAberto({ nome: auxilio, descricao });
+                      void falarAgora(`${auxilio}. ${descricao}`);
+                    }}
                     className="flex w-full items-center gap-3 py-4 text-left"
                   >
                     <span className="rounded-lg bg-azul-superficie p-2 text-azul-acao"><IconeAuxilio texto={auxilio} /></span>
@@ -197,10 +208,10 @@ export default function TelaDetalhes({ escola, nivel, onVoltar, onContato }: Pro
 
       {auxilioAberto && (
         <div className="fixed inset-0 z-[1200] flex items-end bg-black/45 xl:items-center xl:justify-center xl:p-5">
-          <div className="w-full rounded-t-[28px] bg-white p-6 xl:max-w-md xl:rounded-[28px]">
+          <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-6 xl:max-w-md xl:rounded-[28px]">
             <button data-vlibras-acao="pronto" type="button" onClick={() => setAuxilioAberto(null)} className="float-right rounded-full bg-slate-100 p-2"><X className="size-5" /></button>
-            <h2 className="pt-4 text-2xl font-black text-azul-escuro">{auxilioAberto}</h2>
-            <p className="mt-4 leading-relaxed text-slate-600">{descricaoAuxilio[auxilioAberto] ?? "Converse com a escola para confirmar as condições deste auxílio."}</p>
+            <h2 className="pt-4 text-2xl font-black text-azul-escuro">{auxilioAberto.nome}</h2>
+            <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed text-slate-600">{auxilioAberto.descricao}</p>
             <button data-vlibras-acao="pronto" type="button" onClick={() => setAuxilioAberto(null)} className="mt-6 w-full rounded-xl bg-azul-principal py-3 font-bold text-white transition hover:bg-azul-secundario">Entendi</button>
           </div>
         </div>

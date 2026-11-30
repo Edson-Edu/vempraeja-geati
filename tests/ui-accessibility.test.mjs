@@ -48,6 +48,29 @@ test('cartao usa Auxilios na interface e no pacote de audio', () => {
   assert.doesNotMatch(html + audio, /benef[ií]cio/i);
 });
 
+test('detalhes públicos priorizam a descrição do turno e usam o catálogo quando ela está vazia', async () => {
+  const resultados = [
+    [{ id: 'escola' }],
+    [{ id: 'noite', escola_id: 'escola' }],
+    [
+      { turno_id: 'noite', nome: 'Alimentação', descricao_local: 'Lanche no intervalo.', descricao_padrao: 'Refeição.' },
+      { turno_id: 'noite', nome: 'Auxílio estudantil', descricao_local: ' ', descricao_padrao: 'Apoio de até R$ 600,00.' },
+    ],
+  ];
+  const { escolasPublicas } = carregar('app/lib/server/escolas.ts', {
+    require: nome => nome === './db' ? { consultar: async () => ({ rows: resultados.shift() }) }
+      : nome === 'server-only' ? {} : require(nome),
+  });
+  const { descricaoDoAuxilio } = carregar('app/components/TelaDetalhes.tsx', {
+    require: nome => nome.startsWith('.') ? {} : require(nome),
+  }, ['descricaoDoAuxilio']);
+  const [escola] = await escolasPublicas();
+  const [turno] = escola.turnos;
+  assert.equal(descricaoDoAuxilio(turno, 'Alimentação'), 'Lanche no intervalo.');
+  assert.equal(descricaoDoAuxilio(turno, 'Auxílio estudantil'), 'Apoio de até R$ 600,00.');
+  assert.equal(descricaoDoAuxilio({ auxilios: ['Alimentação'] }, 'Alimentação'), 'Refeição oferecida nos dias de aula.');
+});
+
 test('VLibras encontra os itens pelo novo titulo e preserva o agrupamento', () => {
   const { textoDaEscolaParaLibras, prepararTextoParaLibras } = carregar('app/components/BotaoVLibras.tsx', {
     require: nome => nome.startsWith('.') ? {} : require(nome),

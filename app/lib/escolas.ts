@@ -5,6 +5,7 @@ export type Turno = {
   diasAula: string;
   descricao: string;
   auxilios: string[];
+  detalhesAuxilios?: { nome: string; descricao: string }[];
   nivel: "Ensino Fundamental" | "Ensino Médio";
 };
 
