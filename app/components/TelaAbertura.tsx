@@ -150,18 +150,22 @@ export default function TelaAbertura({ onComplete }: TelaAberturaProps) {
             </div>
             <span className="mt-2.5 text-sm font-semibold tracking-[2px] text-white sm:mt-3 sm:text-base">Carregando...</span>
 
-            <div data-eja-logos-institucionais className="mt-5 flex min-h-[54px] items-center gap-4 opacity-90 sm:mt-7 sm:min-h-[58px] sm:gap-6">
-              {semLogoPrefeitura ? (
-                <Building2 aria-label="Prefeitura" className="h-11 w-11 text-white/70 sm:h-12 sm:w-12 md:h-[55px] md:w-[55px]" />
-              ) : (
-                <Image src="/logos/logo_prefeitura.png" alt="Prefeitura" width={1920} height={1080} className="h-11 w-auto object-contain sm:h-12 md:h-[55px]" onError={() => setSemLogoPrefeitura(true)} />
-              )}
+            <div data-eja-logos-institucionais className="mt-5 grid min-h-[54px] grid-cols-[6rem_1px_6rem] place-items-center gap-3 opacity-90 sm:mt-7 sm:min-h-[58px] sm:grid-cols-[7rem_1px_7rem] sm:gap-5 lg:grid-cols-[8rem_1px_8rem]">
+              <div className="flex w-full items-center justify-center">
+                {semLogoPrefeitura ? (
+                  <Building2 aria-label="Prefeitura" className="size-10 text-white/70" />
+                ) : (
+                  <Image src="/logos/logo_prefeitura.png" alt="Prefeitura" width={1920} height={1080} sizes="(min-width: 1024px) 128px, (min-width: 640px) 112px, 96px" className="h-auto w-full" onError={() => setSemLogoPrefeitura(true)} />
+                )}
+              </div>
               <span aria-hidden="true" className="h-10 w-px bg-white/30 sm:h-11" />
-              {semLogoIfc ? (
-                <GraduationCap aria-label="Instituto Federal Catarinense" className="h-[50px] w-[50px] translate-y-1 text-white/70 sm:h-[54px] sm:w-[54px] md:h-[65px] md:w-[65px]" />
-              ) : (
-                <Image src="/logos/logo_ifc.png" alt="Instituto Federal Catarinense" width={1920} height={1080} className="h-[50px] w-auto translate-y-1 object-contain sm:h-[54px] md:h-[65px]" onError={() => setSemLogoIfc(true)} />
-              )}
+              <div className="flex w-full items-center justify-center">
+                {semLogoIfc ? (
+                  <GraduationCap aria-label="Instituto Federal Catarinense" className="size-10 text-white/70" />
+                ) : (
+                  <Image src="/logos/logo_ifc.png" alt="Instituto Federal Catarinense Campus Camboriú" width={2170} height={725} sizes="(min-width: 1024px) 141px, (min-width: 640px) 123px, 106px" className="h-auto w-[110%] max-w-none shrink-0" onError={() => setSemLogoIfc(true)} />
+                )}
+              </div>
             </div>
           </motion.footer>
         </motion.main>
